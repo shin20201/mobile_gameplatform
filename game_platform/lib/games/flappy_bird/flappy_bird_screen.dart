@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../game_cover.dart';
+
 class FlappyBirdScreen extends StatelessWidget {
   const FlappyBirdScreen({super.key});
 
@@ -7,7 +9,10 @@ class FlappyBirdScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Flappy Bird')),
-      body: const SafeArea(child: Center(child: Text('Flappy Bird 게임 준비 중'))),
+      body: const UpcomingGameBody(
+        assetName: 'flappy_bird',
+        title: 'Flappy Bird',
+      ),
     );
   }
 }

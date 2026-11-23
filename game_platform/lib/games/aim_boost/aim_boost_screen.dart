@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+
+import '../game_cover.dart';
 import '../../services/ranking_service.dart';
 
 class AimBoostScreen extends StatefulWidget {
@@ -61,7 +63,9 @@ class _AimBoostScreenState extends State<AimBoostScreen>
 
   void _start() {
     _timer?.cancel();
-    _watch..reset()..start();
+    _watch
+      ..reset()
+      ..start();
     setState(() {
       _scoreId = RankingService.newScoreId();
       _saving = _saved = false;
@@ -155,12 +159,14 @@ class _AimBoostScreenState extends State<AimBoostScreen>
         title: const Text('Aim Boost'),
         actions: [
           if (_playing && !_paused)
-            IconButton(onPressed: _pause, icon: const Icon(Icons.pause), tooltip: '일시정지'),
+            IconButton(
+              onPressed: _pause,
+              icon: const Icon(Icons.pause),
+              tooltip: '일시정지',
+            ),
         ],
       ),
-      body: SafeArea(
-        child: _playing ? _playArea() : _summary(),
-      ),
+      body: SafeArea(child: _playing ? _playArea() : _summary()),
     );
   }
 
@@ -173,12 +179,26 @@ class _AimBoostScreenState extends State<AimBoostScreen>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('점수 ${_hits * 100}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-              Text('$seconds초', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+              Text(
+                '점수 ${_hits * 100}',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                '$seconds초',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
         ),
-        LinearProgressIndicator(value: (_durationMs - _elapsedMs) / _durationMs),
+        LinearProgressIndicator(
+          value: (_durationMs - _elapsedMs) / _durationMs,
+        ),
         Padding(
           padding: const EdgeInsets.all(12),
           child: Text('명중 $_hits  ·  빗나감 $_misses  ·  놓침 $_expired'),
@@ -188,12 +208,22 @@ class _AimBoostScreenState extends State<AimBoostScreen>
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: LayoutBuilder(
               builder: (context, constraints) {
-                if (constraints.maxWidth < _targetSize + 16 || constraints.maxHeight < _targetSize + 16) {
-                  return const Center(child: Text('게임 영역이 작습니다. 화면을 세로로 돌려 주세요.', textAlign: TextAlign.center));
+                if (constraints.maxWidth < _targetSize + 16 ||
+                    constraints.maxHeight < _targetSize + 16) {
+                  return const Center(
+                    child: Text(
+                      '게임 영역이 작습니다. 화면을 세로로 돌려 주세요.',
+                      textAlign: TextAlign.center,
+                    ),
+                  );
                 }
                 final center = Offset(
-                  8 + _targetSize / 2 + _position.dx * (constraints.maxWidth - _targetSize - 16),
-                  8 + _targetSize / 2 + _position.dy * (constraints.maxHeight - _targetSize - 16),
+                  8 +
+                      _targetSize / 2 +
+                      _position.dx * (constraints.maxWidth - _targetSize - 16),
+                  8 +
+                      _targetSize / 2 +
+                      _position.dy * (constraints.maxHeight - _targetSize - 16),
                 );
                 return ClipRRect(
                   borderRadius: BorderRadius.circular(16),
@@ -202,43 +232,67 @@ class _AimBoostScreenState extends State<AimBoostScreen>
                     children: [
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTapDown: (details) => _tap(details.localPosition, center),
+                        onTapDown: (details) =>
+                            _tap(details.localPosition, center),
                         child: ColoredBox(
-                          color: const Color(0xFFF1F1F1),
-                          child: Stack(children: [
-                            Positioned(
-                              left: center.dx - _targetSize / 2,
-                              top: center.dy - _targetSize / 2,
-                              child: Semantics(
-                                label: '타겟',
-                                child: Container(
-                                  width: _targetSize, height: _targetSize,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Colors.white,
-                                    border: Border.all(color: Colors.black87, width: 5),
+                          color: Theme.of(context).colorScheme.surface,
+                          child: Stack(
+                            children: [
+                              Positioned(
+                                left: center.dx - _targetSize / 2,
+                                top: center.dy - _targetSize / 2,
+                                child: Semantics(
+                                  label: '타겟',
+                                  child: Container(
+                                    width: _targetSize,
+                                    height: _targetSize,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Colors.white,
+                                      border: Border.all(
+                                        color: Colors.black87,
+                                        width: 5,
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                  child: Center(child: Container(
-                                    width: 24, height: 24,
-                                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.black87),
-                                  )),
                                 ),
                               ),
-                            ),
-                          ]),
+                            ],
+                          ),
                         ),
                       ),
                       if (_paused)
                         ColoredBox(
                           color: Colors.white,
-                          child: Center(child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text('일시정지', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 20),
-                              ElevatedButton(onPressed: _resume, child: const Text('계속하기')),
-                            ],
-                          )),
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  '일시정지',
+                                  style: TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                ElevatedButton(
+                                  onPressed: _resume,
+                                  child: const Text('계속하기'),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                     ],
                   ),
@@ -258,12 +312,29 @@ class _AimBoostScreenState extends State<AimBoostScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_finished ? '게임 종료' : 'Aim Boost', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold)),
+            if (!_finished) ...[
+              const GameCover(assetName: 'aim_boost'),
+              const SizedBox(height: 16),
+            ],
+            Text(
+              _finished ? '게임 종료' : 'Aim Boost',
+              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 24),
             if (_finished) ...[
-              Text('${_hits * 100}점', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.bold)),
+              Text(
+                '${_hits * 100}점',
+                style: const TextStyle(
+                  fontSize: 40,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 24),
-              Text('명중한 타겟: $_hits개\n빗나간 터치: $_misses회\n놓친 타겟: $_expired개', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, height: 1.8)),
+              Text(
+                '명중한 타겟: $_hits개\n빗나간 터치: $_misses회\n놓친 타겟: $_expired개',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 18, height: 1.8),
+              ),
               const SizedBox(height: 20),
               if (_saving) const Text('기록 저장 중…'),
               if (_saved) const Text('기록이 저장되었습니다.'),
@@ -281,9 +352,15 @@ class _AimBoostScreenState extends State<AimBoostScreen>
                 style: TextStyle(fontSize: 16, height: 1.8),
               ),
             const SizedBox(height: 32),
-            ElevatedButton(onPressed: _start, child: Text(_finished ? '다시 시작' : '게임 시작')),
+            FilledButton(
+              onPressed: _start,
+              child: Text(_finished ? '다시 시작' : '게임 시작'),
+            ),
             if (_finished)
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text('홈으로')),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('홈으로'),
+              ),
           ],
         ),
       ),

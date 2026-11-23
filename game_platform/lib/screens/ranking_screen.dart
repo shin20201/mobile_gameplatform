@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../services/ranking_service.dart';
 import '../services/auth_service.dart';
 
@@ -13,7 +14,9 @@ class _RankingScreenState extends State<RankingScreen> {
   int _selectedGame = 0;
   static const _games = ['AIM', '1024', 'FLAPPY', 'CHESS'];
   static const _gameIds = ['aim_boost', 'game_1024', 'flappy_bird', 'chess'];
-  late Stream<List<RankingEntry>> _ranking = RankingService.watchRanking(_gameIds[0]);
+  late Stream<List<RankingEntry>> _ranking = RankingService.watchRanking(
+    _gameIds[0],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +41,9 @@ class _RankingScreenState extends State<RankingScreen> {
                 if (_selectedGame == index) return;
                 setState(() {
                   _selectedGame = index;
-                  if (index != 3) _ranking = RankingService.watchRanking(_gameIds[index]);
+                  if (index != 3) {
+                    _ranking = RankingService.watchRanking(_gameIds[index]);
+                  }
                 });
               },
             ),
@@ -61,34 +66,67 @@ class _RankingScreenState extends State<RankingScreen> {
             stream: _ranking,
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return Column(children: [
-                  const Text('랭킹을 불러오지 못했습니다. 연결 및 읽기 권한을 확인해 주세요.'),
-                  TextButton(onPressed: () => setState(() {
-                    _ranking = RankingService.watchRanking(_gameIds[_selectedGame]);
-                  }), child: const Text('다시 시도')),
-                ]);
+                return Column(
+                  children: [
+                    Text(RankingService.readErrorMessage(snapshot.error)),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _ranking = RankingService.watchRanking(
+                          _gameIds[_selectedGame],
+                        );
+                      }),
+                      child: const Text('다시 시도'),
+                    ),
+                  ],
+                );
               }
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
               }
               final entries = snapshot.data ?? <RankingEntry>[];
-              if (entries.isEmpty) return const Text('아직 저장된 기록이 없습니다.', textAlign: TextAlign.center);
-              var rank = 0;
-              return Column(children: List.generate(entries.length, (index) {
-                final entry = entries[index];
-                if (index == 0 || entry.score != entries[index - 1].score) rank = index + 1;
-                final isMe = entry.userId == AuthService.auth.currentUser?.uid;
-                return Container(
-                  color: isMe ? const Color(0xFFEAEAEA) : null,
-                  padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
-                  child: Row(children: [
-                    SizedBox(width: 44, child: Text('$rank')),
-                    Expanded(child: Text('${entry.nickname}${isMe ? ' ' : ''}', overflow: TextOverflow.ellipsis)),
-                    const SizedBox(width: 8),
-                    Text('${entry.score}'),
-                  ]),
+              if (entries.isEmpty) {
+                return const Text(
+                  '아직 저장된 기록이 없습니다.',
+                  textAlign: TextAlign.center,
                 );
-              }));
+              }
+              var rank = 0;
+              return Column(
+                children: List.generate(entries.length, (index) {
+                  final entry = entries[index];
+                  if (index == 0 || entry.score != entries[index - 1].score) {
+                    rank = index + 1;
+                  }
+                  final isMe =
+                      entry.userId == AuthService.auth.currentUser?.uid;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    decoration: BoxDecoration(
+                      color: isMe
+                          ? Theme.of(context).colorScheme.secondaryContainer
+                          : Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 16,
+                      horizontal: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 36, child: Text('$rank')),
+                        Expanded(
+                          child: Text(
+                            entry.nickname,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text('${entry.score}'),
+                      ],
+                    ),
+                  );
+                }),
+              );
             },
           ),
       ],

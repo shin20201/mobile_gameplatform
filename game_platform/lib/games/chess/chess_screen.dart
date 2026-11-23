@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../game_cover.dart';
+
 class ChessScreen extends StatelessWidget {
   const ChessScreen({super.key});
 
@@ -7,7 +9,7 @@ class ChessScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Chess')),
-      body: const SafeArea(child: Center(child: Text('Chess 게임 준비 중'))),
+      body: const UpcomingGameBody(assetName: 'chess', title: 'Chess'),
     );
   }
 }
