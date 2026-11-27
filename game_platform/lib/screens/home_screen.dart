@@ -213,7 +213,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                     imageName: 'flappy_bird.webp',
                                     recordLabel: '최고 점수',
                                     record: score('flappy_bird'),
-                                    screen: const FlappyBirdScreen(),
+                                    screen: FlappyBirdScreen(
+                                      userId: AuthService.auth.currentUser?.uid,
+                                      accountBestScore: best['flappy_bird'] ?? 0,
+                                    ),
                                   ),
                                   _gameCard(
                                     title: 'Chess',

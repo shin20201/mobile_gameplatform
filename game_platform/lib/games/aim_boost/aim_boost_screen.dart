@@ -17,7 +17,12 @@ class _AimBoostScreenState extends State<AimBoostScreen>
     with WidgetsBindingObserver {
   static const _durationMs = 30000;
   static const _targetLifeMs = 1500;
-  static const _targetSize = 64.0;
+  static const _initialTargetSize = 64.0;
+  static const _minTargetSize = 28.0;
+  static const _shrinkPerHit = 2.0;
+
+  double get _targetSize =>
+      max(_minTargetSize, _initialTargetSize - _hits * _shrinkPerHit);
   final _random = Random();
   final _watch = Stopwatch();
   Timer? _timer;
@@ -29,7 +34,9 @@ class _AimBoostScreenState extends State<AimBoostScreen>
   int _expired = 0;
   int _elapsedMs = 0;
   int _targetDeadline = 0;
-  Offset _position = const Offset(0.5, 0.5);
+  Offset _targetOrigin = Offset.zero;
+  Offset _targetVelocity = Offset.zero;
+  int _targetSpawnMs = 0;
   String? _scoreId;
   bool _saving = false;
   bool _saved = false;
@@ -57,8 +64,23 @@ class _AimBoostScreenState extends State<AimBoostScreen>
   }
 
   void _spawnTarget() {
-    _position = Offset(_random.nextDouble(), _random.nextDouble());
-    _targetDeadline = _watch.elapsedMilliseconds + _targetLifeMs;
+    _targetOrigin = Offset(_random.nextDouble(), _random.nextDouble());
+    final angle = _random.nextDouble() * 2 * pi;
+    final speed = _hits == 0 ? 0.0 : min(1.6, 0.35 + (_hits - 1) * 0.08);
+    _targetVelocity = Offset(cos(angle), sin(angle)) * (speed / 3);
+    _targetSpawnMs = _watch.elapsedMilliseconds;
+    _targetDeadline = _targetSpawnMs + _targetLifeMs;
+  }
+
+  Offset get _targetPosition {
+    final seconds = max(0, _elapsedMs - _targetSpawnMs) / 1000;
+    final position = _targetOrigin + _targetVelocity * seconds;
+    return Offset(_reflect(position.dx), _reflect(position.dy));
+  }
+
+  double _reflect(double coordinate) {
+    final cycle = coordinate % 2;
+    return cycle <= 1 ? cycle : 2 - cycle;
   }
 
   void _start() {
@@ -76,7 +98,7 @@ class _AimBoostScreenState extends State<AimBoostScreen>
       _spawnTarget();
     });
     // 실제 경과 시간은 Stopwatch로 계산해 타이머 지연에 영향을 받지 않습니다.
-    _timer = Timer.periodic(const Duration(milliseconds: 40), (_) {
+    _timer = Timer.periodic(const Duration(milliseconds: 16), (_) {
       if (!_paused) setState(_updateTime);
     });
   }
@@ -217,13 +239,14 @@ class _AimBoostScreenState extends State<AimBoostScreen>
                     ),
                   );
                 }
+                final position = _targetPosition;
                 final center = Offset(
                   8 +
                       _targetSize / 2 +
-                      _position.dx * (constraints.maxWidth - _targetSize - 16),
+                      position.dx * (constraints.maxWidth - _targetSize - 16),
                   8 +
                       _targetSize / 2 +
-                      _position.dy * (constraints.maxHeight - _targetSize - 16),
+                      position.dy * (constraints.maxHeight - _targetSize - 16),
                 );
                 return ClipRRect(
                   borderRadius: BorderRadius.circular(16),
@@ -251,13 +274,13 @@ class _AimBoostScreenState extends State<AimBoostScreen>
                                       color: Colors.white,
                                       border: Border.all(
                                         color: Colors.black87,
-                                        width: 5,
+                                        width: _targetSize * 5 / _initialTargetSize,
                                       ),
                                     ),
                                     child: Center(
                                       child: Container(
-                                        width: 24,
-                                        height: 24,
+                                        width: _targetSize * 0.375,
+                                        height: _targetSize * 0.375,
                                         decoration: const BoxDecoration(
                                           shape: BoxShape.circle,
                                           color: Colors.black87,
@@ -347,7 +370,7 @@ class _AimBoostScreenState extends State<AimBoostScreen>
               ],
             ] else
               const Text(
-                '30초 동안 타겟을 빠르게 터치하세요!\n\n명중하면 100점\n타겟은 한 번에 하나씩 등장\n명중하거나 1.5초가 지나면 새 타겟 등장\n빗나가거나 놓쳐도 점수 차감 없음',
+                '30초 동안 타겟을 빠르게 터치하세요!\n\n명중하면 100점\n타겟은 한 번에 하나씩 등장\n첫 명중 후 타겟이 움직임\n명중할 때마다 타겟이 빨라지고 작아짐\n1.5초가 지나면 새 타겟 등장\n빗나가거나 놓쳐도 점수 차감 없음',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 16, height: 1.8),
               ),

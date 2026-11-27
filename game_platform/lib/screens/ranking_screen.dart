@@ -46,98 +46,95 @@ class _RankingScreenState extends State<RankingScreen> {
                 if (_selectedGame == index) return;
                 setState(() {
                   _selectedGame = index;
-                  if (index != 3) {
-                    _ranking = RankingService.watchRanking(_gameIds[index]);
-                  }
+                  _ranking = RankingService.watchRanking(_gameIds[index]);
                 });
               },
             ),
           ),
         ),
         const SizedBox(height: 24),
-        const Row(
+        Row(
           children: [
-            SizedBox(width: 48, child: Text('순위')),
-            Expanded(child: Text('닉네임')),
-            Text('점수 / 전적'),
+            const SizedBox(width: 48, child: Text('순위')),
+            const Expanded(child: Text('닉네임')),
+            Text(_gameIds[_selectedGame] == RankingService.chessGameId
+                ? 'AI 대전 승수'
+                : '점수 / 전적'),
           ],
         ),
         const Divider(height: 28),
-        if (_selectedGame == 3)
-          const Text('체스 랭킹 준비 중', textAlign: TextAlign.center)
-        else
-          StreamBuilder<List<RankingEntry>>(
-            key: ValueKey(_selectedGame),
-            stream: _ranking,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Column(
-                  children: [
-                    Text(RankingService.readErrorMessage(snapshot.error)),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _ranking = RankingService.watchRanking(
-                          _gameIds[_selectedGame],
-                        );
-                      }),
-                      child: const Text('다시 시도'),
-                    ),
-                  ],
-                );
-              }
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final entries = snapshot.data ?? <RankingEntry>[];
-              if (entries.isEmpty) {
-                return const Text(
-                  '아직 저장된 기록이 없습니다.',
-                  textAlign: TextAlign.center,
-                );
-              }
-              var rank = 0;
+        StreamBuilder<List<RankingEntry>>(
+          key: ValueKey(_selectedGame),
+          stream: _ranking,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
               return Column(
-                children: List.generate(entries.length, (index) {
-                  final entry = entries[index];
-                  if (index == 0 || entry.score != entries[index - 1].score) {
-                    rank = index + 1;
-                  }
-                  final isMe =
-                      entry.userId == AuthService.auth.currentUser?.uid;
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 6),
-                    decoration: BoxDecoration(
-                      color: isMe
-                          ? Theme.of(context).colorScheme.secondaryContainer
-                          : Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16,
-                      horizontal: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 36, child: Text('$rank')),
-                        Expanded(
-                          child: Text(
-                            entry.nickname,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _gameIds[_selectedGame] == RankingService.chessGameId
-                              ? '${entry.score}승'
-                              : '${entry.score}',
-                        ),
-                      ],
-                    ),
-                  );
-                }),
+                children: [
+                  Text(RankingService.readErrorMessage(snapshot.error)),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _ranking = RankingService.watchRanking(
+                        _gameIds[_selectedGame],
+                      );
+                    }),
+                    child: const Text('다시 시도'),
+                  ),
+                ],
               );
-            },
-          ),
+            }
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final entries = snapshot.data ?? <RankingEntry>[];
+            if (entries.isEmpty) {
+              return const Text(
+                '아직 저장된 기록이 없습니다.',
+                textAlign: TextAlign.center,
+              );
+            }
+            var rank = 0;
+            return Column(
+              children: List.generate(entries.length, (index) {
+                final entry = entries[index];
+                if (index == 0 || entry.score != entries[index - 1].score) {
+                  rank = index + 1;
+                }
+                final isMe =
+                    entry.userId == AuthService.auth.currentUser?.uid;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  decoration: BoxDecoration(
+                    color: isMe
+                        ? Theme.of(context).colorScheme.secondaryContainer
+                        : Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 16,
+                    horizontal: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(width: 36, child: Text('$rank')),
+                      Expanded(
+                        child: Text(
+                          entry.nickname,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _gameIds[_selectedGame] == RankingService.chessGameId
+                            ? '${entry.score}승'
+                            : '${entry.score}',
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            );
+          },
+        ),
       ],
     );
   }

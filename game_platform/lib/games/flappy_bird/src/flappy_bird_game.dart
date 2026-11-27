@@ -16,7 +16,15 @@ import 'game_world.dart';
 /// Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FlappyBirdGame()));
 /// ```
 class FlappyBirdGame extends StatefulWidget {
-  const FlappyBirdGame({super.key, this.onExit});
+  const FlappyBirdGame({
+    super.key,
+    this.onExit,
+    this.userId,
+    this.accountBestScore = 0,
+  });
+
+  final String? userId;
+  final int accountBestScore;
 
   /// 뒤로가기 버튼을 눌렀을 때 호출. 지정하지 않으면 Navigator.pop()으로 이전 화면에 돌아감.
   /// 돌아갈 화면이 없고 onExit도 없으면 뒤로가기 버튼을 숨김.
@@ -27,8 +35,12 @@ class FlappyBirdGame extends StatefulWidget {
 }
 
 class _FlappyBirdGameState extends State<FlappyBirdGame> with SingleTickerProviderStateMixin {
-  /// 다른 팀원 게임과 저장 키가 겹치지 않도록 게임 이름을 앞에 붙임
-  static const _bestScoreKey = 'flappy_bird.best_score';
+  String get _bestScoreKey {
+    final userId = widget.userId;
+    return userId == null
+        ? 'flappy_bird.best_score.guest'
+        : 'flappy_bird.best_score.user.$userId';
+  }
 
   late final Ticker _ticker;
   GameWorld? _world;
@@ -38,7 +50,7 @@ class _FlappyBirdGameState extends State<FlappyBirdGame> with SingleTickerProvid
   /// 위젯 트리 전체를 다시 만들지 않기 위해 사용.
   final _frame = ValueNotifier<int>(0);
 
-  int _bestScore = 0;
+  late int _bestScore;
   String? _scoreId;
   bool _saving = false;
   bool _saved = false;
@@ -50,6 +62,7 @@ class _FlappyBirdGameState extends State<FlappyBirdGame> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
+    _bestScore = widget.accountBestScore;
     // 이 게임은 세로 화면 전용. 화면을 나갈 때 dispose에서 원래대로 되돌림
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     _ticker = createTicker(_onTick)..start();
@@ -59,14 +72,17 @@ class _FlappyBirdGameState extends State<FlappyBirdGame> with SingleTickerProvid
   Future<void> _loadBestScore() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() => _bestScore = prefs.getInt(_bestScoreKey) ?? 0);
+    setState(() => _bestScore = max(_bestScore, prefs.getInt(_bestScoreKey) ?? 0));
   }
 
   Future<void> _saveBestScore(int score) async {
     if (score <= _bestScore) return;
     setState(() => _bestScore = score);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_bestScoreKey, score);
+    final key = _bestScoreKey;
+    if (score > (prefs.getInt(key) ?? 0)) {
+      await prefs.setInt(key, score);
+    }
   }
 
   void _onGameOver(int score) {
