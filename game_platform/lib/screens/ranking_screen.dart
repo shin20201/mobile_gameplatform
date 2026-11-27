@@ -12,8 +12,13 @@ class RankingScreen extends StatefulWidget {
 
 class _RankingScreenState extends State<RankingScreen> {
   int _selectedGame = 0;
-  static const _games = ['AIM', '1024', 'FLAPPY', 'CHESS'];
-  static const _gameIds = ['aim_boost', 'game_1024', 'flappy_bird', 'chess'];
+  static const _games = ['AIM', '2048', 'FLAPPY', 'CHESS'];
+  static const _gameIds = [
+    'aim_boost',
+    'game_2048',
+    'flappy_bird',
+    RankingService.chessGameId,
+  ];
   late Stream<List<RankingEntry>> _ranking = RankingService.watchRanking(
     _gameIds[0],
   );
@@ -121,7 +126,11 @@ class _RankingScreenState extends State<RankingScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text('${entry.score}'),
+                        Text(
+                          _gameIds[_selectedGame] == RankingService.chessGameId
+                              ? '${entry.score}승'
+                              : '${entry.score}',
+                        ),
                       ],
                     ),
                   );

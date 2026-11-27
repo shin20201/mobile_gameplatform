@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../games/aim_boost/aim_boost_screen.dart';
 import '../games/chess/chess_screen.dart';
 import '../games/flappy_bird/flappy_bird_screen.dart';
-import '../games/game_1024/game_1024_screen.dart';
+import '../games/game_2048/game2048/game2048.dart';
+import '../games/game_2048/game2048_firebase_score_repository.dart';
 import '../services/auth_service.dart';
 import '../services/ranking_service.dart';
 import 'profile_screen.dart';
@@ -23,6 +24,7 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _spacing = 12.0;
 
   int _selectedIndex = 0;
+  late final _game2048Scores = FirebaseScoreRepository2048();
   late Stream<Map<String, int>> _bestScores =
       RankingService.watchMyBestScores();
 
@@ -44,7 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: InkWell(
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute<void>(builder: (context) => screen),
+          MaterialPageRoute<Object?>(builder: (context) => screen),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -52,7 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
             AspectRatio(
               aspectRatio: 320 / 205,
               child: Ink.image(
-                image: AssetImage('assets/game_icons/$imageName.webp'),
+                image: AssetImage('assets/game_icons/$imageName'),
                 fit: BoxFit.cover,
               ),
             ),
@@ -188,30 +190,36 @@ class _HomeScreenState extends State<HomeScreen> {
                             [
                                   _gameCard(
                                     title: 'Aim Boost',
-                                    imageName: 'aim_boost',
+                                    imageName: 'aim_boost.webp',
                                     recordLabel: '최고 점수',
                                     record: score('aim_boost'),
                                     screen: const AimBoostScreen(),
                                   ),
                                   _gameCard(
-                                    title: '1024',
-                                    imageName: 'game_1024',
+                                    title: '2048',
+                                    imageName: 'game_2048.png',
                                     recordLabel: '최고 점수',
-                                    record: score('game_1024'),
-                                    screen: const Game1024Screen(),
+                                    record: score('game_2048'),
+                                    screen: Game2048Screen(
+                                      userId: AuthService.auth.currentUser?.uid ?? 'guest',
+                                      playerName: AuthService.auth.currentUser?.displayName,
+                                      scoreRepository: AuthService.auth.currentUser == null
+                                          ? null
+                                          : _game2048Scores,
+                                    ),
                                   ),
                                   _gameCard(
                                     title: 'Flappy Bird',
-                                    imageName: 'flappy_bird',
+                                    imageName: 'flappy_bird.webp',
                                     recordLabel: '최고 점수',
                                     record: score('flappy_bird'),
                                     screen: const FlappyBirdScreen(),
                                   ),
                                   _gameCard(
                                     title: 'Chess',
-                                    imageName: 'chess',
-                                    recordLabel: '전적',
-                                    record: '—',
+                                    imageName: 'chess.webp',
+                                    recordLabel: 'AI 승리',
+                                    record: score(RankingService.chessGameId),
                                     screen: const ChessScreen(),
                                   ),
                                 ]

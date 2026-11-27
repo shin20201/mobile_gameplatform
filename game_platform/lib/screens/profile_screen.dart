@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../services/ranking_service.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -14,15 +15,17 @@ class ProfileScreen extends StatelessWidget {
   final bool loadFailed;
 
   String _record(String label) {
-    if (label == 'CHESS') return '—';
     if (loadFailed) return '조회 실패';
     if (loading) return '…';
     final game = {
       'AIM': 'aim_boost',
-      '1024': 'game_1024',
+      '2048': 'game_2048',
       'FLAPPY': 'flappy_bird',
+      'CHESS': RankingService.chessGameId,
     }[label];
-    return bestScores[game]?.toString() ?? '—';
+    final score = bestScores[game];
+    if (score == null) return '—';
+    return game == RankingService.chessGameId ? '$score승' : '$score';
   }
 
   @override
@@ -81,7 +84,7 @@ class ProfileScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
-            children: ['AIM', '1024', 'FLAPPY', 'CHESS']
+            children: ['AIM', '2048', 'FLAPPY', 'CHESS']
                 .map(
                   (game) => Expanded(
                     child: Column(

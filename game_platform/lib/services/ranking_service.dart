@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class RankingService {
+  static const chessGameId = 'chess';
   static String readErrorMessage(Object? error) {
     if (error is FirebaseException && error.code == 'permission-denied') {
       return 'Firestore에서 점수 읽기 권한을 거부했습니다.';
@@ -24,7 +25,9 @@ class RankingService {
             final score = data['score'];
             if (game is String && score is num) {
               final value = score.toInt();
-              if (!best.containsKey(game) || value > best[game]!) {
+              if (game == chessGameId) {
+                best[game] = (best[game] ?? 0) + value;
+              } else if (!best.containsKey(game) || value > best[game]!) {
                 best[game] = value;
               }
             }
@@ -33,7 +36,7 @@ class RankingService {
         });
   }
 
-  // 사용자별 최고 기록 하나만 표시합니다. 동점은 공동 순위입니다.
+  // 체스는 누적 AI 승리 수를, 다른 게임은 최고 점수를 표시합니다.
   static Stream<List<RankingEntry>> watchRanking(String game) {
     return FirebaseFirestore.instance
         .collection('scores')
@@ -46,14 +49,17 @@ class RankingService {
             final uid = data['userId'];
             final score = data['score'];
             if (uid is! String || score is! num) continue;
+            final previous = best[uid];
             final entry = RankingEntry(
               userId: uid,
               nickname: data['nickname'] is String
                   ? data['nickname'] as String
                   : 'Player',
-              score: score.toInt(),
+              score: game == chessGameId
+                  ? (previous?.score ?? 0) + score.toInt()
+                  : score.toInt(),
             );
-            if (best[uid] == null || entry.score > best[uid]!.score) {
+            if (game == chessGameId || previous == null || entry.score > previous.score) {
               best[uid] = entry;
             }
           }
